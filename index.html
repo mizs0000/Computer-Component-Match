@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Computer Component Match</title>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS & RESET
+═══════════════════════════════════════════════════ */
+:root {
+  --bg-deep:       #0a0e1a;
+  --bg-mid:        #111827;
+  --bg-card:       #1a2540;
+  --bg-card-face:  #1e2d55;
+  --bg-panel:      #0f1729;
+
+  --accent-blue:   #4f8ef7;
+  --accent-purple: #8b5cf6;
+  --accent-cyan:   #22d3ee;
+  --accent-green:  #10b981;
+  --accent-yellow: #fbbf24;
+  --accent-pink:   #ec4899;
+  --accent-red:    #ef4444;
+
+  --grad-primary:  linear-gradient(135deg, #4f8ef7 0%, #8b5cf6 100%);
+  --grad-success:  linear-gradient(135deg, #10b981 0%, #22d3ee 100%);
+  --grad-danger:   linear-gradient(135deg, #ef4444 0%, #ec4899 100%);
+  --grad-card:     linear-gradient(145deg, #1e2d55 0%, #151f3a 100%);
+  --grad-bg:       radial-gradient(ellipse at 20% 20%, #1a1060 0%, #0a0e1a 60%);
+
+  --glow-blue:     0 0 20px rgba(79,142,247,0.5), 0 0 40px rgba(79,142,247,0.2);
+  --glow-green:    0 0 20px rgba(16,185,129,0.6), 0 0 40px rgba(16,185,129,0.3);
+  --glow-purple:   0 0 20px rgba(139,92,246,0.5), 0 0 40px rgba(139,92,246,0.2);
+  --glow-match:    0 0 30px rgba(16,185,129,0.8), 0 0 60px rgba(16,185,129,0.4), inset 0 0 20px rgba(16,185,129,0.1);
+
+  --radius-card:   16px;
+  --radius-btn:    12px;
+  --radius-panel:  20px;
+
+  --text-primary:  #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted:    #475569;
+
+  --font-display:  'Segoe UI', system-ui, -apple-system, sans-serif;
+  --transition:    0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  font-family: var(--font-display);
+  background: var(--grad-bg);
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   PARTICLE CANVAS (background)
+═══════════════════════════════════════════════════ */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══════════════════════════════════════════════════
+   LAYOUT WRAPPER
+═══════════════════════════════════════════════════ */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+}
+
+/* ═══════════════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════════════ */
+.screen {
+  display: none;
+  width: 100%;
+  max-width: 900px;
+  animation: screenIn 0.4s ease;
+}
+.screen.active { display: flex; flex-direction: column; align-items: center; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════
+   TITLE / LOGO
+═══════════════════════════════════════════════════ */
+.game-logo {
+  text-align: center;
+  margin: 32px 0 8px;
+}
+.logo-icon {
+  font-size: 72px;
+  display: block;
+  animation: floatLogo 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 24px rgba(79,142,247,0.7));
+}
+@keyframes floatLogo {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.logo-title {
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 900;
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin: 8px 0 4px;
+}
+.logo-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════
+   GLASS PANEL
+═══════════════════════════════════════════════════ */
+.glass-panel {
+  background: rgba(17, 24, 39, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  width: 100%;
+}
+
+/* ═══════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: var(--radius-btn);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.btn:hover::after { opacity: 0.08; }
+.btn:active::after { opacity: 0.15; }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--grad-primary);
+  color: white;
+  box-shadow: var(--glow-blue);
+}
+.btn-success {
+  background: var(--grad-success);
+  color: white;
+  box-shadow: var(--glow-green);
+}
+.btn-ghost {
+  background: rgba(255,255,255,0.07);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.btn-ghost:hover { color: var(--text-primary); border-color: rgba(79,142,247,0.4); }
+.btn-icon {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-primary);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px 14px;
+  font-size: 18px;
+}
+.btn-icon:hover { background: rgba(79,142,247,0.2); border-color: var(--accent-blue); }
+.btn-danger { background: var(--grad-danger); color: white; }
+
+.btn-lg { padding: 18px 40px; font-size: 18px; border-radius: 16px; }
+.btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 10px; }
+
+/* ═══════════════════════════════════════════════════
+   DIFFICULTY SELECTOR
+═══════════════════════════════════════════════════ */
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 16px 0;
+}
+.diff-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  background: rgba(255,255,255,0.05);
+  transition: var(--transition);
+}
+.diff-btn:hover { transform: translateY(-3px); }
+.diff-btn.selected {
+  border-color: var(--accent-blue);
+  background: rgba(79,142,247,0.12);
+  box-shadow: var(--glow-blue);
+}
+.diff-btn .diff-icon { font-size: 32px; }
+.diff-btn .diff-label { font-size: 15px; font-weight: 700; }
+.diff-btn .diff-meta { font-size: 11px; color: var(--text-secondary); }
+
+/* ═══════════════════════════════════════════════════
+   HUD (in-game header)
+═══════════════════════════════════════════════════ */
+#hud {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 6px;
+  flex-wrap: wrap;
+}
+
+.hud-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(17,24,39,0.8);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 8px 14px;
+  min-width: 72px;
+  flex: 1;
+  backdrop-filter: blur(8px);
+}
+.hud-label { font-size: 10px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; }
+.hud-value { font-size: 22px; font-weight: 900; line-height: 1; }
+.hud-tile.score .hud-value  { background: var(--grad-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hud-tile.timer .hud-value  { color: var(--accent-cyan); }
+.hud-tile.timer.danger .hud-value { color: var(--accent-red); animation: timerPulse 0.5s ease infinite alternate; }
+.hud-tile.moves .hud-value  { color: var(--accent-yellow); }
+.hud-tile.pairs .hud-value  { color: var(--accent-green); }
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.15); }
+}
+
+.hud-actions { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+
+/* timer bar */
+#timer-bar-wrap {
+  width: 100%;
+  max-width: 900px;
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+#timer-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--grad-primary);
+  transition: width 1s linear, background 0.5s;
+}
+
+/* ═══════════════════════════════════════════════════
+   COMBO BANNER
+═══════════════════════════════════════════════════ */
+#combo-banner {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  background: var(--grad-primary);
+  color: white;
+  padding: 12px 32px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: 900;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: var(--glow-blue);
+  white-space: nowrap;
+}
+#combo-banner.pop {
+  animation: comboPop 1.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes comboPop {
+  0%   { opacity:0; transform:translateX(-50%) scale(0.3); }
+  15%  { opacity:1; transform:translateX(-50%) scale(1.15); }
+  30%  { transform:translateX(-50%) scale(1); }
+  70%  { opacity:1; transform:translateX(-50%) scale(1); }
+  100% { opacity:0; transform:translateX(-50%) scale(0.8) translateY(-20px); }
+}
+
+/* ═══════════════════════════════════════════════════
+   CARD GRID
+═══════════════════════════════════════════════════ */
+#game-board {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 900px;
+  perspective: 1200px;
+}
+
+/* ═══════════════════════════════════════════════════
+   INDIVIDUAL CARD
+═══════════════════════════════════════════════════ */
+.card {
+  aspect-ratio: 3/4;
+  cursor: pointer;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+  border-radius: var(--radius-card);
+}
+.card:hover:not(.flipped):not(.matched) { transform: rotateY(15deg) scale(1.04); }
+.card.flipped       { transform: rotateY(180deg); }
+.card.matched       { transform: rotateY(180deg); cursor: default; }
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Back of card */
+.card-back {
+  background: var(--grad-card);
+  border: 1.5px solid rgba(79,142,247,0.2);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.card-back-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image:
+    repeating-linear-gradient(45deg,rgba(79,142,247,1) 0,rgba(79,142,247,1) 1px,transparent 0,transparent 50%),
+    repeating-linear-gradient(-45deg,rgba(79,142,247,1) 0,rgba(79,142,247,1) 1px,transparent 0,transparent 50%);
+  background-size: 16px 16px;
+}
+.card-back-logo {
+  font-size: clamp(24px, 5vw, 40px);
+  filter: drop-shadow(0 0 8px var(--accent-blue));
+}
+
+/* Front of card */
+.card-front {
+  background: linear-gradient(145deg, #1e2d55, #111e3d);
+  border: 1.5px solid rgba(79,142,247,0.3);
+  transform: rotateY(180deg);
+  gap: 6px;
+  padding: 8px 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.card-icon-wrap {
+  width: 60%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-icon-wrap svg { width: 100%; height: 100%; }
+.card-name {
+  font-size: clamp(9px, 2vw, 13px);
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 0 4px;
+}
+
+/* Matched glow */
+.card.matched .card-front {
+  border-color: var(--accent-green);
+  box-shadow: var(--glow-match);
+  animation: matchPulse 0.6s ease;
+}
+@keyframes matchPulse {
+  0%,100% { box-shadow: var(--glow-match); }
+  50%      { box-shadow: 0 0 50px rgba(16,185,129,1), 0 0 80px rgba(16,185,129,0.6), inset 0 0 30px rgba(16,185,129,0.2); }
+}
+
+/* MATCH label overlay */
+.match-label {
+  position: absolute;
+  top: 4px; right: 4px;
+  background: var(--grad-success);
+  color: white;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  z-index: 2;
+  opacity: 0;
+  transform: scale(0);
+  animation: none;
+}
+.card.matched .match-label {
+  animation: matchLabelPop 0.5s 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes matchLabelPop {
+  to { opacity:1; transform:scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════
+   SCORE POPUP
+═══════════════════════════════════════════════════ */
+.score-popup {
+  position: fixed;
+  pointer-events: none;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent-green);
+  z-index: 300;
+  text-shadow: var(--glow-green);
+  animation: scoreFloat 1.2s ease forwards;
+}
+@keyframes scoreFloat {
+  0%   { opacity:1; transform:translateY(0) scale(1); }
+  100% { opacity:0; transform:translateY(-80px) scale(1.4); }
+}
+
+/* ═══════════════════════════════════════════════════
+   EDU POPUP
+═══════════════════════════════════════════════════ */
+#edu-popup {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  width: min(360px, 92vw);
+  background: rgba(15,23,42,0.95);
+  border: 1px solid rgba(79,142,247,0.3);
+  border-radius: 20px;
+  padding: 18px 22px;
+  z-index: 250;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), var(--glow-blue);
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
+  opacity: 0;
+}
+#edu-popup.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+.edu-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.edu-icon { font-size: 40px; flex-shrink: 0; }
+.edu-name {
+  font-size: 18px;
+  font-weight: 800;
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.edu-badge {
+  display: inline-block;
+  font-size: 10px;
+  background: rgba(16,185,129,0.2);
+  color: var(--accent-green);
+  border: 1px solid rgba(16,185,129,0.4);
+  border-radius: 6px;
+  padding: 2px 8px;
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+.edu-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════════
+   STATS TRACK BAR
+═══════════════════════════════════════════════════ */
+.progress-bar-wrap {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border-radius: 8px;
+  overflow: hidden;
+  height: 8px;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--grad-success);
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ═══════════════════════════════════════════════════
+   HIGH SCORE / STATS PANEL
+═══════════════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+.stat-tile {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+.stat-tile .stat-val {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+}
+.stat-tile .stat-lbl {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════
+   OVERLAY MODALS
+═══════════════════════════════════════════════════ */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#overlay.show { display: flex; }
+
+.modal {
+  background: var(--bg-panel);
+  border: 1px solid rgba(79,142,247,0.2);
+  border-radius: 28px;
+  padding: 32px 28px;
+  width: min(420px, 100%);
+  text-align: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+  animation: modalIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn {
+  from { opacity:0; transform:scale(0.7); }
+  to   { opacity:1; transform:scale(1); }
+}
+.modal-icon { font-size: 64px; margin-bottom: 12px; display: block; }
+.modal-title {
+  font-size: 30px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  line-height: 1;
+}
+.modal-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+.modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+
+/* Confetti sparkles */
+.sparkle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 500;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: sparkleFly 1.5s ease forwards;
+}
+@keyframes sparkleFly {
+  0%   { opacity:1; transform:translate(0,0) scale(1); }
+  100% { opacity:0; transform:translate(var(--tx),var(--ty)) scale(0); }
+}
+
+/* ═══════════════════════════════════════════════════
+   HOME SCREEN SPECIFICS
+═══════════════════════════════════════════════════ */
+.home-features {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.feat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 50px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.hs-display {
+  text-align: center;
+  margin: 8px 0;
+}
+.hs-display span {
+  font-size: 36px;
+  font-weight: 900;
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Dark mode toggle */
+.dark-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.toggle-track {
+  width: 40px; height: 22px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 11px;
+  position: relative;
+  transition: background 0.3s;
+}
+.toggle-track.on { background: var(--accent-purple); }
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  background: white;
+  border-radius: 50%;
+  transition: left 0.3s;
+}
+.toggle-track.on .toggle-thumb { left: 21px; }
+
+/* PAUSE icon adjustments */
+.paused-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(12px);
+  z-index: 350;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.paused-overlay.show { display: flex; }
+.pause-box {
+  background: var(--bg-panel);
+  border: 1px solid rgba(79,142,247,0.25);
+  border-radius: 28px;
+  padding: 40px;
+  text-align: center;
+  animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* Achievement badge */
+.achievement-badge {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-yellow);
+  border-radius: 16px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 300;
+  box-shadow: 0 0 20px rgba(251,191,36,0.3);
+  transform: translateX(200px);
+  opacity: 0;
+  transition: all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none;
+}
+.achievement-badge.show { transform: translateX(0); opacity: 1; }
+.badge-icon { font-size: 28px; }
+.badge-title { font-size: 11px; color: var(--accent-yellow); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.badge-name  { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (max-width: 520px) {
+  #hud { gap: 6px; }
+  .hud-tile { padding: 6px 8px; min-width: 56px; }
+  .hud-value { font-size: 18px; }
+  .hud-label { font-size: 9px; }
+}
+@media (max-width: 400px) {
+  #game-board { gap: 7px; }
+  .card-name { font-size: 8px; }
+}
+
+/* Light mode */
+body.light {
+  --bg-deep: #e8edf7;
+  --bg-mid: #f1f5fb;
+  --bg-card: #dce4f5;
+  --bg-card-face: #cdd8f0;
+  --bg-panel: #f8faff;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #94a3b8;
+  --grad-bg: radial-gradient(ellipse at 20% 20%, #c7d7f0 0%, #e8edf7 60%);
+  background: var(--grad-bg);
+}
+body.light .card-back { background: linear-gradient(145deg, #cdd8f0, #b8c9e8); }
+body.light .glass-panel { background: rgba(248,250,255,0.85); border-color: rgba(79,142,247,0.2); }
+body.light #edu-popup { background: rgba(248,250,255,0.97); }
+body.light .hud-tile { background: rgba(248,250,255,0.9); border-color: rgba(79,142,247,0.2); }
+</style>
+</head>
+<body>
+
+<!-- Particle Background -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Achievement Badge -->
+<div id="achievement-badge" class="achievement-badge">
+  <div class="badge-icon" id="badge-icon">🏆</div>
+  <div>
+    <div class="badge-title">Achievement Unlocked</div>
+    <div class="badge-name" id="badge-name">First Match!</div>
+  </div>
+</div>
+
+<!-- Combo Banner -->
+<div id="combo-banner">🔥 COMBO x2!</div>
+
+<!-- Educational Popup -->
+<div id="edu-popup">
+  <div class="edu-top">
+    <div class="edu-icon" id="edu-icon">💻</div>
+    <div>
+      <div class="edu-name" id="edu-name">CPU</div>
+      <div class="edu-badge">✓ MATCHED</div>
+    </div>
+  </div>
+  <div class="edu-text" id="edu-text">The brain of the computer.</div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="pause-overlay" class="paused-overlay">
+  <div class="pause-box">
+    <div style="font-size:64px;margin-bottom:12px">⏸️</div>
+    <h2 style="font-size:28px;font-weight:900;margin-bottom:8px">Paused</h2>
+    <p style="color:var(--text-secondary);margin-bottom:24px">Take a breather!</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-primary btn-lg" onclick="resumeGame()">▶ Resume</button>
+      <button class="btn btn-ghost" onclick="showHomeFromPause()">🏠 Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay for end screens -->
+<div id="overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- ══════════════════════════════
+     MAIN APP
+══════════════════════════════ -->
+<div id="app">
+
+  <!-- ── HOME SCREEN ── -->
+  <div id="screen-home" class="screen active">
+    <div class="game-logo">
+      <span class="logo-icon">🖥️</span>
+      <div class="logo-title">Component Match</div>
+      <div class="logo-sub">Computer Hardware Edition</div>
+    </div>
+
+    <div class="home-features">
+      <div class="feat-chip">⚡ 12 Components</div>
+      <div class="feat-chip">🎯 3 Difficulty Levels</div>
+      <div class="feat-chip">📚 Learn as you play</div>
+    </div>
+
+    <div class="glass-panel" style="max-width:480px;margin:16px 0">
+      <div style="font-size:13px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;text-align:center">SELECT DIFFICULTY</div>
+
+      <div class="diff-grid">
+        <div class="diff-btn selected" onclick="selectDiff('easy',this)" id="diff-easy">
+          <div class="diff-icon">😊</div>
+          <div class="diff-label" style="color:#10b981">Easy</div>
+          <div class="diff-meta">4 × 3 grid</div>
+        </div>
+        <div class="diff-btn" onclick="selectDiff('medium',this)" id="diff-medium">
+          <div class="diff-icon">🧠</div>
+          <div class="diff-label" style="color:#fbbf24">Medium</div>
+          <div class="diff-meta">4 × 4 grid</div>
+        </div>
+        <div class="diff-btn" onclick="selectDiff('hard',this)" id="diff-hard">
+          <div class="diff-icon">🔥</div>
+          <div class="diff-label" style="color:#ef4444">Hard</div>
+          <div class="diff-meta">6 × 4 grid</div>
+        </div>
+      </div>
+
+      <div style="margin:16px 0 8px;border-top:1px solid rgba(255,255,255,0.06);padding-top:16px">
+        <div style="font-size:12px;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;text-align:center">HIGH SCORE</div>
+        <div class="hs-display"><span id="hs-display">0</span></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-lg" style="width:min(320px,100%)" onclick="startGame()">
+      🎮 Play Now
+    </button>
+    <div style="height:12px"></div>
+
+    <div style="display:flex;align-items:center;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:24px">
+      <label class="dark-toggle" onclick="toggleDarkMode()">
+        <div class="toggle-track" id="dark-toggle-track">
+          <div class="toggle-thumb"></div>
+        </div>
+        <span id="dark-toggle-label">Dark Mode</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ── GAME SCREEN ── -->
+  <div id="screen-game" class="screen">
+    <div id="hud">
+      <div class="hud-tile score">
+        <div class="hud-label">Score</div>
+        <div class="hud-value" id="hud-score">0</div>
+      </div>
+      <div class="hud-tile timer" id="hud-timer-tile">
+        <div class="hud-label">Time</div>
+        <div class="hud-value" id="hud-timer">60</div>
+      </div>
+      <div class="hud-tile moves">
+        <div class="hud-label">Moves</div>
+        <div class="hud-value" id="hud-moves">0</div>
+      </div>
+      <div class="hud-tile pairs">
+        <div class="hud-label">Pairs</div>
+        <div class="hud-value" id="hud-pairs">0</div>
+      </div>
+      <div class="hud-actions">
+        <button class="btn btn-icon" onclick="togglePause()" title="Pause">⏸</button>
+        <button class="btn btn-icon" onclick="confirmRestart()" title="Restart">🔄</button>
+        <button class="btn btn-icon" onclick="goHome()" title="Home">🏠</button>
+      </div>
+    </div>
+    <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+
+    <!-- progress -->
+    <div style="width:100%;max-width:900px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:11px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase">Progress</span>
+        <span style="font-size:12px;color:var(--accent-cyan);font-weight:700" id="progress-text">0 / 0</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <div id="game-board"></div>
+    <div style="height:120px"></div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ══════════════════════════════
+     AUDIO ENGINE
+══════════════════════════════ -->
+<script>
+// ─── Audio Context ───────────────────────────────
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+function playFlip() {
+  try {
+    const ctx = getAudio();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(440, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.06);
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  } catch(e){}
+}
+
+function playMatch() {
+  try {
+    const ctx = getAudio();
+    const freqs = [523, 659, 784];
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, ctx.currentTime + i*0.08);
+      g.gain.linearRampToValueAtTime(0.18, ctx.currentTime + i*0.08 + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.08 + 0.25);
+      o.start(ctx.currentTime + i*0.08);
+      o.stop(ctx.currentTime + i*0.08 + 0.25);
+    });
+  } catch(e){}
+}
+
+function playVictory() {
+  try {
+    const ctx = getAudio();
+    const melody = [523,659,784,1047,784,1047,1175];
+    melody.forEach((f,i)=>{
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, ctx.currentTime + i*0.12);
+      g.gain.linearRampToValueAtTime(0.2, ctx.currentTime + i*0.12 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.12 + 0.3);
+      o.start(ctx.currentTime + i*0.12);
+      o.stop(ctx.currentTime + i*0.12 + 0.3);
+    });
+  } catch(e){}
+}
+
+function playGameOver() {
+  try {
+    const ctx = getAudio();
+    const freqs = [392, 330, 294, 220];
+    freqs.forEach((f,i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, ctx.currentTime + i*0.15);
+      g.gain.linearRampToValueAtTime(0.12, ctx.currentTime + i*0.15 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.15 + 0.4);
+      o.start(ctx.currentTime + i*0.15);
+      o.stop(ctx.currentTime + i*0.15 + 0.4);
+    });
+  } catch(e){}
+}
+</script>
+
+<!-- ══════════════════════════════
+     PARTICLE ENGINE
+══════════════════════════════ -->
+<script>
+(function(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  const COLORS = ['#4f8ef7','#8b5cf6','#22d3ee','#10b981','#fbbf24'];
+
+  class Particle {
+    constructor(){
+      this.reset();
+    }
+    reset(){
+      this.x = Math.random()*W;
+      this.y = Math.random()*H;
+      this.r = Math.random()*2 + 0.5;
+      this.vx = (Math.random()-0.5)*0.3;
+      this.vy = (Math.random()-0.5)*0.3;
+      this.alpha = Math.random()*0.4 + 0.1;
+      this.color = COLORS[Math.floor(Math.random()*COLORS.length)];
+      this.life = Math.random()*300+100;
+      this.age = 0;
+    }
+    update(){
+      this.x += this.vx;
+      this.y += this.vy;
+      this.age++;
+      if(this.age>this.life||this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+    }
+    draw(){
+      ctx.save();
+      ctx.globalAlpha = this.alpha * (1 - this.age/this.life);
+      ctx.fillStyle = this.color;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function resize(){
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  function init(){
+    resize();
+    particles = Array.from({length:80},()=>new Particle());
+    loop();
+  }
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{ p.update(); p.draw(); });
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', init);
+})();
+</script>
+
+<!-- ══════════════════════════════
+     SVG COMPONENT ICONS
+══════════════════════════════ -->
+<script>
+// Each component has: id, name, emoji, color, info, svgPath
+const COMPONENTS = [
+  {
+    id:'cpu', name:'CPU', emoji:'🖥️',
+    color:'#4f8ef7',
+    info:'The CPU (Central Processing Unit) is the brain of the computer. It processes all instructions from programs and controls the other components.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gcpu" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f8ef7"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs>
+      <rect x="16" y="16" width="48" height="48" rx="8" fill="url(#gcpu)" opacity="0.9"/>
+      <rect x="20" y="20" width="40" height="40" rx="5" fill="#1e3a8a" opacity="0.7"/>
+      <rect x="26" y="26" width="28" height="28" rx="3" fill="#1d4ed8" opacity="0.5"/>
+      <text x="40" y="44" text-anchor="middle" font-size="10" font-weight="bold" fill="white" font-family="monospace">CPU</text>
+      <!-- pins left -->
+      <line x1="8" y1="28" x2="16" y2="28" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="8" y1="36" x2="16" y2="36" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="8" y1="44" x2="16" y2="44" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="8" y1="52" x2="16" y2="52" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- pins right -->
+      <line x1="64" y1="28" x2="72" y2="28" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="64" y1="36" x2="72" y2="36" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="64" y1="44" x2="72" y2="44" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="64" y1="52" x2="72" y2="52" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- pins top -->
+      <line x1="28" y1="8" x2="28" y2="16" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="36" y1="8" x2="36" y2="16" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="44" y1="8" x2="44" y2="16" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="52" y1="8" x2="52" y2="16" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- pins bottom -->
+      <line x1="28" y1="64" x2="28" y2="72" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="36" y1="64" x2="36" y2="72" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="44" y1="64" x2="44" y2="72" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="52" y1="64" x2="52" y2="72" stroke="#4f8ef7" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id:'ram', name:'RAM', emoji:'💾',
+    color:'#10b981',
+    info:'RAM (Random Access Memory) stores temporary data that your computer is currently using. More RAM means you can run more programs at once without slowing down.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gram" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#065f46"/></linearGradient></defs>
+      <rect x="8" y="28" width="64" height="26" rx="4" fill="url(#gram)" opacity="0.9"/>
+      <rect x="10" y="30" width="60" height="22" rx="3" fill="#064e3b" opacity="0.6"/>
+      <!-- chips -->
+      <rect x="14" y="33" width="10" height="16" rx="2" fill="#10b981" opacity="0.8"/>
+      <rect x="27" y="33" width="10" height="16" rx="2" fill="#10b981" opacity="0.8"/>
+      <rect x="40" y="33" width="10" height="16" rx="2" fill="#10b981" opacity="0.8"/>
+      <rect x="53" y="33" width="10" height="16" rx="2" fill="#10b981" opacity="0.8"/>
+      <!-- gold pins bottom -->
+      <rect x="12" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="18" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="24" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="30" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="36" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="42" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="48" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="54" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <rect x="60" y="54" width="4" height="10" rx="1" fill="#fbbf24"/>
+      <!-- notch -->
+      <rect x="34" y="53" width="6" height="4" rx="2" fill="#0f172a"/>
+      <text x="40" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#10b981" font-family="monospace">RAM</text>
+    </svg>`
+  },
+  {
+    id:'ssd', name:'SSD', emoji:'💿',
+    color:'#8b5cf6',
+    info:'An SSD (Solid State Drive) stores your data permanently with no moving parts. SSDs are much faster and more durable than traditional hard drives.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gssd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#5b21b6"/></linearGradient></defs>
+      <rect x="8" y="18" width="64" height="44" rx="6" fill="url(#gssd)" opacity="0.9"/>
+      <rect x="10" y="20" width="60" height="40" rx="5" fill="#3b0764" opacity="0.6"/>
+      <rect x="56" y="24" width="8" height="32" rx="3" fill="#6d28d9" opacity="0.8"/>
+      <rect x="14" y="26" width="36" height="8" rx="2" fill="#7c3aed" opacity="0.7"/>
+      <rect x="14" y="37" width="28" height="6" rx="2" fill="#7c3aed" opacity="0.5"/>
+      <rect x="14" y="46" width="20" height="6" rx="2" fill="#7c3aed" opacity="0.5"/>
+      <text x="32" y="68" text-anchor="middle" font-size="9" font-weight="bold" fill="#a78bfa" font-family="monospace">SSD</text>
+    </svg>`
+  },
+  {
+    id:'hdd', name:'HDD', emoji:'🗄️',
+    color:'#f59e0b',
+    info:'An HDD (Hard Disk Drive) stores large amounts of data using spinning magnetic disks. HDDs are slower than SSDs but offer more storage per dollar.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="ghdd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs>
+      <rect x="8" y="16" width="64" height="48" rx="7" fill="url(#ghdd)" opacity="0.9"/>
+      <rect x="10" y="18" width="60" height="44" rx="6" fill="#451a03" opacity="0.6"/>
+      <circle cx="40" cy="40" r="16" fill="#78350f" opacity="0.8"/>
+      <circle cx="40" cy="40" r="12" fill="#92400e" opacity="0.6"/>
+      <circle cx="40" cy="40" r="4" fill="#f59e0b" opacity="0.9"/>
+      <!-- arm -->
+      <line x1="52" y1="28" x2="44" y2="38" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="52" cy="28" r="3" fill="#fbbf24"/>
+      <!-- connectors -->
+      <rect x="52" y="52" width="14" height="4" rx="1" fill="#d97706"/>
+      <rect x="52" y="58" width="10" height="3" rx="1" fill="#d97706"/>
+      <text x="40" y="74" text-anchor="middle" font-size="9" font-weight="bold" fill="#fbbf24" font-family="monospace">HDD</text>
+    </svg>`
+  },
+  {
+    id:'motherboard', name:'Motherboard', emoji:'🔌',
+    color:'#22d3ee',
+    info:'The motherboard is the main circuit board that connects all components. It provides communication pathways between the CPU, RAM, storage, and other parts.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gmb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0e7490"/></linearGradient></defs>
+      <rect x="6" y="6" width="68" height="68" rx="5" fill="url(#gmb)" opacity="0.15"/>
+      <rect x="6" y="6" width="68" height="68" rx="5" fill="#0c4a6e" opacity="0.8"/>
+      <!-- PCB traces -->
+      <line x1="10" y1="20" x2="70" y2="20" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <line x1="10" y1="40" x2="70" y2="40" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <line x1="10" y1="60" x2="70" y2="60" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <line x1="20" y1="10" x2="20" y2="70" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <line x1="40" y1="10" x2="40" y2="70" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <line x1="60" y1="10" x2="60" y2="70" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+      <!-- CPU socket -->
+      <rect x="28" y="28" width="24" height="24" rx="2" fill="#0369a1" stroke="#22d3ee" stroke-width="1.5"/>
+      <rect x="32" y="32" width="16" height="16" rx="1" fill="#0c4a6e" stroke="#0ea5e9" stroke-width="1"/>
+      <!-- RAM slots -->
+      <rect x="56" y="14" width="6" height="22" rx="1" fill="#0891b2" opacity="0.8"/>
+      <rect x="64" y="14" width="6" height="22" rx="1" fill="#0891b2" opacity="0.8"/>
+      <!-- capacitors -->
+      <circle cx="16" cy="16" r="4" fill="#0369a1" stroke="#22d3ee" stroke-width="1"/>
+      <circle cx="16" cy="28" r="3" fill="#0369a1" stroke="#22d3ee" stroke-width="1"/>
+      <text x="40" y="78" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#22d3ee" font-family="monospace">MOTHERBOARD</text>
+    </svg>`
+  },
+  {
+    id:'gpu', name:'GPU', emoji:'🎮',
+    color:'#ec4899',
+    info:'The GPU (Graphics Processing Unit) renders images and video. Modern GPUs are also used for AI processing. A powerful GPU makes games and creative apps run smoothly.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="ggpu" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#ec4899"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+      <rect x="6" y="20" width="68" height="42" rx="6" fill="url(#ggpu)" opacity="0.9"/>
+      <rect x="8" y="22" width="64" height="38" rx="5" fill="#4a044e" opacity="0.6"/>
+      <!-- fan 1 -->
+      <circle cx="28" cy="41" r="12" fill="#6b21a8" opacity="0.8"/>
+      <circle cx="28" cy="41" r="8" fill="#7e22ce" opacity="0.6"/>
+      <circle cx="28" cy="41" r="3" fill="#a855f7"/>
+      <!-- fan blades -->
+      <ellipse cx="28" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(0 28 41)"/>
+      <ellipse cx="28" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(60 28 41)"/>
+      <ellipse cx="28" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(120 28 41)"/>
+      <!-- fan 2 -->
+      <circle cx="52" cy="41" r="12" fill="#6b21a8" opacity="0.8"/>
+      <circle cx="52" cy="41" r="8" fill="#7e22ce" opacity="0.6"/>
+      <circle cx="52" cy="41" r="3" fill="#a855f7"/>
+      <ellipse cx="52" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(30 52 41)"/>
+      <ellipse cx="52" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(90 52 41)"/>
+      <ellipse cx="52" cy="32" rx="2.5" ry="6" fill="#a855f7" opacity="0.7" transform="rotate(150 52 41)"/>
+      <!-- connector -->
+      <rect x="8" y="55" width="30" height="6" rx="1" fill="#86198f" opacity="0.8"/>
+      <text x="40" y="76" text-anchor="middle" font-size="9" font-weight="bold" fill="#f0abfc" font-family="monospace">GPU</text>
+    </svg>`
+  },
+  {
+    id:'keyboard', name:'Keyboard', emoji:'⌨️',
+    color:'#6366f1',
+    info:'A keyboard is an input device that lets you type text and commands. Modern keyboards come in many layouts and styles, including mechanical and membrane types.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gkb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#3730a3"/></linearGradient></defs>
+      <rect x="6" y="24" width="68" height="36" rx="7" fill="url(#gkb)" opacity="0.9"/>
+      <rect x="8" y="26" width="64" height="32" rx="6" fill="#1e1b4b" opacity="0.7"/>
+      <!-- row 1 -->
+      <rect x="12" y="30" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="21" y="30" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="30" y="30" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="39" y="30" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="48" y="30" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="57" y="30" width="11" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <!-- row 2 -->
+      <rect x="12" y="38" width="9" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="23" y="38" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="32" y="38" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="41" y="38" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="50" y="38" width="7" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="59" y="38" width="9" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <!-- spacebar row -->
+      <rect x="12" y="46" width="8" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+      <rect x="22" y="46" width="36" height="6" rx="1.5" fill="#6366f1" opacity="0.9"/>
+      <rect x="60" y="46" width="8" height="6" rx="1.5" fill="#4338ca" opacity="0.9"/>
+    </svg>`
+  },
+  {
+    id:'mouse', name:'Mouse', emoji:'🖱️',
+    color:'#14b8a6',
+    info:'A mouse is a pointing device that moves a cursor on screen. Optical and laser mice track movement precisely, making them essential for detailed graphical work.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gms" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs>
+      <!-- body -->
+      <path d="M 30 16 Q 30 10 40 10 Q 50 10 50 16 L 54 48 Q 54 58 40 60 Q 26 58 26 48 Z" fill="url(#gms)" opacity="0.9"/>
+      <path d="M 30 16 Q 30 10 40 10 Q 50 10 50 16 L 54 48 Q 54 58 40 60 Q 26 58 26 48 Z" fill="#0f766e" opacity="0.4"/>
+      <!-- split line -->
+      <line x1="40" y1="10" x2="40" y2="38" stroke="#0d9488" stroke-width="1.5"/>
+      <!-- scroll wheel -->
+      <rect x="36" y="22" width="8" height="14" rx="4" fill="#2dd4bf" opacity="0.9"/>
+      <!-- buttons highlight -->
+      <path d="M 30 16 Q 30 10 40 10 L 40 38 L 26 38 L 26 28" fill="white" opacity="0.07"/>
+      <!-- cable -->
+      <path d="M 40 60 Q 40 70 48 72" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id:'monitor', name:'Monitor', emoji:'🖥️',
+    color:'#0ea5e9',
+    info:'A monitor is the display screen of a computer. Resolution, refresh rate, and panel type (IPS, OLED) determine the quality and clarity of what you see.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gmon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
+        <linearGradient id="gscr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0c1a2e"/></linearGradient>
+      </defs>
+      <rect x="6" y="8" width="68" height="46" rx="5" fill="url(#gmon)" opacity="0.9"/>
+      <rect x="9" y="11" width="62" height="40" rx="4" fill="url(#gscr)"/>
+      <!-- screen content -->
+      <circle cx="40" cy="31" r="10" fill="#0ea5e9" opacity="0.15"/>
+      <polygon points="36,27 36,35 46,31" fill="#0ea5e9" opacity="0.7"/>
+      <!-- stand -->
+      <rect x="36" y="54" width="8" height="8" rx="1" fill="#0284c7"/>
+      <rect x="28" y="62" width="24" height="5" rx="3" fill="#0284c7" opacity="0.8"/>
+      <!-- indicator -->
+      <circle cx="64" cy="48" r="2" fill="#22c55e"/>
+    </svg>`
+  },
+  {
+    id:'psu', name:'Power Supply', emoji:'⚡',
+    color:'#f97316',
+    info:'The Power Supply Unit (PSU) converts AC power from the wall into DC power for all computer components. Choosing the right wattage is essential for system stability.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gpsu" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#9a3412"/></linearGradient></defs>
+      <rect x="8" y="14" width="64" height="52" rx="6" fill="url(#gpsu)" opacity="0.9"/>
+      <rect x="10" y="16" width="60" height="48" rx="5" fill="#431407" opacity="0.7"/>
+      <!-- fan grill -->
+      <circle cx="26" cy="40" r="14" fill="none" stroke="#f97316" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="26" cy="40" r="10" fill="none" stroke="#f97316" stroke-width="1" opacity="0.4"/>
+      <circle cx="26" cy="40" r="5" fill="#ea580c" opacity="0.6"/>
+      <line x1="12" y1="40" x2="40" y2="40" stroke="#f97316" stroke-width="1" opacity="0.4"/>
+      <line x1="26" y1="26" x2="26" y2="54" stroke="#f97316" stroke-width="1" opacity="0.4"/>
+      <line x1="16" y1="30" x2="36" y2="50" stroke="#f97316" stroke-width="1" opacity="0.3"/>
+      <line x1="36" y1="30" x2="16" y2="50" stroke="#f97316" stroke-width="1" opacity="0.3"/>
+      <!-- connectors -->
+      <rect x="46" y="22" width="18" height="8" rx="2" fill="#c2410c" opacity="0.8"/>
+      <rect x="46" y="34" width="18" height="6" rx="2" fill="#c2410c" opacity="0.8"/>
+      <rect x="46" y="44" width="18" height="6" rx="2" fill="#c2410c" opacity="0.8"/>
+      <rect x="46" y="54" width="12" height="5" rx="2" fill="#c2410c" opacity="0.8"/>
+      <!-- bolt icon -->
+      <text x="26" y="44" text-anchor="middle" font-size="10" fill="#fed7aa" font-family="sans-serif">⚡</text>
+    </svg>`
+  },
+  {
+    id:'fan', name:'Cooling Fan', emoji:'🌀',
+    color:'#a3e635',
+    info:'A cooling fan (or heatsink with fan) prevents the CPU from overheating. Without adequate cooling, the processor throttles its speed or shuts down to protect itself.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gfan" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a3e635"/><stop offset="100%" stop-color="#4d7c0f"/></linearGradient></defs>
+      <circle cx="40" cy="40" r="32" fill="url(#gfan)" opacity="0.9"/>
+      <circle cx="40" cy="40" r="28" fill="#1a2e05" opacity="0.7"/>
+      <!-- blades -->
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#65a30d" opacity="0.85" transform="rotate(0 40 40)"/>
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#65a30d" opacity="0.85" transform="rotate(60 40 40)"/>
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#65a30d" opacity="0.85" transform="rotate(120 40 40)"/>
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#84cc16" opacity="0.75" transform="rotate(180 40 40)"/>
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#84cc16" opacity="0.75" transform="rotate(240 40 40)"/>
+      <ellipse cx="40" cy="22" rx="7" ry="14" fill="#84cc16" opacity="0.75" transform="rotate(300 40 40)"/>
+      <!-- hub -->
+      <circle cx="40" cy="40" r="8" fill="#365314"/>
+      <circle cx="40" cy="40" r="4" fill="#a3e635"/>
+    </svg>`
+  },
+  {
+    id:'nic', name:'Network Card', emoji:'🌐',
+    color:'#e879f9',
+    info:'A Network Interface Card (NIC) lets the computer connect to a network or the internet. Modern systems often have this built into the motherboard as Wi-Fi or Ethernet.',
+    svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="gnic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e879f9"/><stop offset="100%" stop-color="#86198f"/></linearGradient></defs>
+      <rect x="8" y="20" width="64" height="40" rx="6" fill="url(#gnic)" opacity="0.9"/>
+      <rect x="10" y="22" width="60" height="36" rx="5" fill="#3b0764" opacity="0.7"/>
+      <!-- main chip -->
+      <rect x="24" y="28" width="22" height="22" rx="3" fill="#6b21a8" stroke="#e879f9" stroke-width="1.5"/>
+      <circle cx="35" cy="39" r="6" fill="#7e22ce"/>
+      <!-- signal arcs -->
+      <path d="M 52 32 Q 62 39 52 46" fill="none" stroke="#e879f9" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+      <path d="M 56 28 Q 70 39 56 50" fill="none" stroke="#e879f9" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+      <!-- ethernet port -->
+      <rect x="11" y="32" width="10" height="14" rx="2" fill="#4a044e" stroke="#c026d3" stroke-width="1.5"/>
+      <rect x="13" y="34" width="6" height="3" rx="0.5" fill="#c026d3" opacity="0.7"/>
+      <rect x="13" y="39" width="6" height="3" rx="0.5" fill="#c026d3" opacity="0.7"/>
+    </svg>`
+  }
+];
+</script>
+
+<!-- ══════════════════════════════
+     GAME ENGINE
+══════════════════════════════ -->
+<script>
+// ─── State ───────────────────────────────────────
+let state = {
+  difficulty: 'easy',
+  grid: { cols: 4, rows: 3, time: 60 },
+  cards: [],
+  flipped: [],
+  matched: [],
+  score: 0,
+  moves: 0,
+  timeLeft: 60,
+  totalTime: 60,
+  running: false,
+  paused: false,
+  canFlip: true,
+  timerInterval: null,
+  comboCount: 0,
+  darkMode: true,
+  highScores: {},
+  achievements: []
+};
+
+const DIFFICULTY_SETTINGS = {
+  easy:   { cols: 4, rows: 3, time: 90,  pairs: 6 },
+  medium: { cols: 4, rows: 4, time: 75,  pairs: 8 },
+  hard:   { cols: 6, rows: 4, time: 60,  pairs: 12 }
+};
+
+// ─── LocalStorage ────────────────────────────────
+function saveHS(score, diff) {
+  const hs = JSON.parse(localStorage.getItem('compMatch_hs')||'{}');
+  if (!hs[diff] || score > hs[diff]) hs[diff] = score;
+  localStorage.setItem('compMatch_hs', JSON.stringify(hs));
+  return hs[diff];
+}
+function getHS(diff) {
+  const hs = JSON.parse(localStorage.getItem('compMatch_hs')||'{}');
+  return hs[diff] || 0;
+}
+function updateHSDisplay() {
+  document.getElementById('hs-display').textContent = getHS(state.difficulty);
+}
+
+// ─── Screen Router ───────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+// ─── Difficulty ──────────────────────────────────
+function selectDiff(diff, el) {
+  state.difficulty = diff;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  updateHSDisplay();
+}
+
+// ─── Card Generation ─────────────────────────────
+function buildDeck(pairCount) {
+  const pool = [...COMPONENTS].sort(() => Math.random()-0.5).slice(0, pairCount);
+  const deck = [...pool, ...pool].sort(() => Math.random()-0.5);
+  return deck.map((comp, i) => ({
+    idx: i,
+    id: comp.id,
+    name: comp.name,
+    emoji: comp.emoji,
+    color: comp.color,
+    info: comp.info,
+    svg: comp.svg,
+    flipped: false,
+    matched: false
+  }));
+}
+
+// ─── Start Game ──────────────────────────────────
+function startGame() {
+  const s = DIFFICULTY_SETTINGS[state.difficulty];
+  state.grid = s;
+  state.cards = buildDeck(s.pairs);
+  state.flipped = [];
+  state.matched = [];
+  state.score = 0;
+  state.moves = 0;
+  state.timeLeft = s.time;
+  state.totalTime = s.time;
+  state.running = true;
+  state.paused = false;
+  state.canFlip = true;
+  state.comboCount = 0;
+
+  renderBoard();
+  updateHUD();
+  startTimer();
+  showScreen('game');
+}
+
+// ─── Render Board ────────────────────────────────
+function renderBoard() {
+  const board = document.getElementById('game-board');
+  board.style.gridTemplateColumns = `repeat(${state.grid.cols}, 1fr)`;
+  board.innerHTML = '';
+
+  state.cards.forEach((card, i) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.idx = i;
+    el.innerHTML = `
+      <div class="card-face card-back">
+        <div class="card-back-pattern"></div>
+        <div class="card-back-logo">🖥️</div>
+      </div>
+      <div class="card-face card-front" style="border-color:${card.color}22">
+        <div class="card-icon-wrap">${card.svg}</div>
+        <div class="card-name">${card.name}</div>
+        <div class="match-label">✓ MATCH</div>
+      </div>
+    `;
+    el.addEventListener('click', () => flipCard(i));
+    board.appendChild(el);
+  });
+
+  updateProgress();
+}
+
+// ─── Flip Logic ──────────────────────────────────
+function flipCard(idx) {
+  if (!state.running || !state.canFlip || state.paused) return;
+  const card = state.cards[idx];
+  if (card.flipped || card.matched) return;
+  if (state.flipped.length >= 2) return;
+
+  playFlip();
+  card.flipped = true;
+  state.flipped.push(idx);
+
+  const el = document.querySelector(`.card[data-idx="${idx}"]`);
+  el.classList.add('flipped');
+
+  if (state.flipped.length === 2) {
+    state.moves++;
+    updateHUD();
+    checkMatch();
+  }
+}
+
+function checkMatch() {
+  state.canFlip = false;
+  const [a, b] = state.flipped;
+  const ca = state.cards[a], cb = state.cards[b];
+
+  if (ca.id === cb.id) {
+    // MATCH
+    state.comboCount++;
+    const basePoints = 10;
+    const comboBonus = state.comboCount > 1 ? state.comboCount * 5 : 0;
+    const earned = basePoints + comboBonus;
+    state.score += earned;
+    state.matched.push(a, b);
+    ca.matched = cb.matched = true;
+
+    setTimeout(() => {
+      [a, b].forEach(i => {
+        const el = document.querySelector(`.card[data-idx="${i}"]`);
+        el.classList.add('matched');
+      });
+      playMatch();
+      showScorePopup(earned, b);
+      if (state.comboCount >= 2) showCombo(state.comboCount);
+      showEduPopup(ca);
+      checkAchievements();
+      updateHUD();
+      updateProgress();
+      state.flipped = [];
+      state.canFlip = true;
+      if (state.matched.length === state.cards.length) {
+        setTimeout(winGame, 700);
+      }
+    }, 200);
+
+  } else {
+    // NO MATCH
+    state.comboCount = 0;
+    setTimeout(() => {
+      [a, b].forEach(i => {
+        const card = state.cards[i];
+        card.flipped = false;
+        const el = document.querySelector(`.card[data-idx="${i}"]`);
+        el.classList.remove('flipped');
+      });
+      state.flipped = [];
+      state.canFlip = true;
+    }, 1000);
+  }
+}
+
+// ─── Score Popup ─────────────────────────────────
+function showScorePopup(pts, cardIdx) {
+  const el = document.querySelector(`.card[data-idx="${cardIdx}"]`);
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'score-popup';
+  pop.textContent = `+${pts}`;
+  pop.style.left = (rect.left + rect.width/2 - 24) + 'px';
+  pop.style.top = (rect.top + window.scrollY - 10) + 'px';
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 1200);
+}
+
+// ─── Combo Banner ────────────────────────────────
+function showCombo(n) {
+  const el = document.getElementById('combo-banner');
+  const labels = ['','','🔥 COMBO x2!','⚡ TRIPLE!','💥 QUAD!','🌟 ULTRA!'];
+  el.textContent = labels[Math.min(n, labels.length-1)] || `🔥 COMBO x${n}!`;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+}
+
+// ─── Educational Popup ───────────────────────────
+let eduTimer;
+function showEduPopup(card) {
+  clearTimeout(eduTimer);
+  document.getElementById('edu-icon').textContent = card.emoji;
+  document.getElementById('edu-name').textContent = card.name;
+  document.getElementById('edu-text').textContent = card.info;
+  const popup = document.getElementById('edu-popup');
+  popup.classList.add('show');
+  eduTimer = setTimeout(() => popup.classList.remove('show'), 4000);
+}
+
+// ─── Achievement System ──────────────────────────
+function checkAchievements() {
+  const matchCount = state.matched.length / 2;
+  const achievements = [
+    { id:'first', count:1, icon:'⭐', name:'First Match!' },
+    { id:'half', count: state.grid.pairs / 2, icon:'🏅', name:'Halfway There!' },
+    { id:'streak3', streak:3, icon:'🔥', name:'On Fire! 3 Combos' },
+  ];
+  achievements.forEach(a => {
+    if (a.count && matchCount === a.count && !state.achievements.includes(a.id)) {
+      state.achievements.push(a.id);
+      showAchievement(a.icon, a.name);
+    }
+    if (a.streak && state.comboCount === a.streak && !state.achievements.includes(a.id)) {
+      state.achievements.push(a.id);
+      showAchievement(a.icon, a.name);
+    }
+  });
+}
+
+let achTimer;
+function showAchievement(icon, name) {
+  clearTimeout(achTimer);
+  document.getElementById('badge-icon').textContent = icon;
+  document.getElementById('badge-name').textContent = name;
+  const badge = document.getElementById('achievement-badge');
+  badge.classList.add('show');
+  achTimer = setTimeout(() => badge.classList.remove('show'), 3000);
+}
+
+// ─── Timer ───────────────────────────────────────
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    if (state.paused || !state.running) return;
+    state.timeLeft--;
+    updateHUD();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      gameOver();
+    }
+  }, 1000);
+}
+
+// ─── HUD Update ──────────────────────────────────
+function updateHUD() {
+  document.getElementById('hud-score').textContent = state.score;
+  document.getElementById('hud-timer').textContent = state.timeLeft;
+  document.getElementById('hud-moves').textContent = state.moves;
+  document.getElementById('hud-pairs').textContent = state.matched.length / 2;
+
+  // Timer color
+  const timerTile = document.getElementById('hud-timer-tile');
+  timerTile.classList.toggle('danger', state.timeLeft <= 10);
+
+  // Timer bar
+  const pct = (state.timeLeft / state.totalTime) * 100;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = pct + '%';
+  if (pct < 25) {
+    bar.style.background = 'linear-gradient(90deg, #ef4444, #f97316)';
+  } else if (pct < 50) {
+    bar.style.background = 'linear-gradient(90deg, #f97316, #fbbf24)';
+  } else {
+    bar.style.background = 'var(--grad-primary)';
+  }
+}
+
+function updateProgress() {
+  const total = state.grid.pairs;
+  const found = state.matched.length / 2;
+  const pct = total > 0 ? (found/total)*100 : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${found} / ${total}`;
+}
+
+// ─── Win / Game Over ─────────────────────────────
+function winGame() {
+  clearInterval(state.timerInterval);
+  state.running = false;
+  playVictory();
+
+  const timeBonus = state.timeLeft * 2;
+  const accuracy = state.moves > 0 ? Math.round((state.grid.pairs / state.moves) * 100) : 100;
+  const finalScore = state.score + timeBonus;
+  const hs = saveHS(finalScore, state.difficulty);
+
+  spawnConfetti();
+
+  showModal(`
+    <span class="modal-icon">🏆</span>
+    <div class="modal-title" style="background:var(--grad-success);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">YOU WIN!</div>
+    <div class="modal-sub">All pairs matched!</div>
+    <div class="stats-grid" style="margin:12px 0">
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-blue)">${finalScore}</div><div class="stat-lbl">Final Score</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-yellow)">${state.timeLeft}s</div><div class="stat-lbl">Time Left</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-purple)">${state.moves}</div><div class="stat-lbl">Moves</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-green)">${accuracy}%</div><div class="stat-lbl">Accuracy</div></div>
+    </div>
+    ${finalScore >= hs ? '<div style="color:var(--accent-yellow);font-size:13px;margin:8px 0;font-weight:700">⭐ NEW HIGH SCORE! ⭐</div>' : ''}
+    <div style="font-size:12px;color:var(--text-muted)">High Score: ${hs}</div>
+    <div class="modal-actions">
+      <button class="btn btn-success btn-lg" onclick="hideModal();startGame()">🔄 Play Again</button>
+      <button class="btn btn-ghost" onclick="hideModal();goHome()">🏠 Main Menu</button>
+    </div>
+  `);
+}
+
+function gameOver() {
+  state.running = false;
+  playGameOver();
+  const accuracy = state.moves > 0 ? Math.round((state.matched.length/2 / state.moves) * 100) : 0;
+  saveHS(state.score, state.difficulty);
+
+  showModal(`
+    <span class="modal-icon">⏰</span>
+    <div class="modal-title" style="color:var(--accent-red)">TIME'S UP!</div>
+    <div class="modal-sub">Better luck next time!</div>
+    <div class="stats-grid" style="margin:12px 0">
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-blue)">${state.score}</div><div class="stat-lbl">Score</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-green)">${state.matched.length/2}</div><div class="stat-lbl">Pairs Found</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-purple)">${state.moves}</div><div class="stat-lbl">Moves</div></div>
+      <div class="stat-tile"><div class="stat-val" style="color:var(--accent-yellow)">${accuracy}%</div><div class="stat-lbl">Accuracy</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary btn-lg" onclick="hideModal();startGame()">🔄 Try Again</button>
+      <button class="btn btn-ghost" onclick="hideModal();goHome()">🏠 Main Menu</button>
+    </div>
+  `);
+}
+
+// ─── Modal ───────────────────────────────────────
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+function hideModal() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ─── Controls ────────────────────────────────────
+function togglePause() {
+  if (!state.running) return;
+  state.paused = !state.paused;
+  document.getElementById('pause-overlay').classList.toggle('show', state.paused);
+}
+function resumeGame() {
+  state.paused = false;
+  document.getElementById('pause-overlay').classList.remove('show');
+}
+function showHomeFromPause() {
+  resumeGame();
+  goHome();
+}
+function goHome() {
+  clearInterval(state.timerInterval);
+  state.running = false;
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('edu-popup').classList.remove('show');
+  updateHSDisplay();
+  showScreen('home');
+}
+function confirmRestart() {
+  showModal(`
+    <span class="modal-icon">🔄</span>
+    <div class="modal-title">Restart?</div>
+    <div class="modal-sub">Your current progress will be lost.</div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-lg" onclick="hideModal();startGame()">Yes, Restart</button>
+      <button class="btn btn-ghost" onclick="hideModal()">Cancel</button>
+    </div>
+  `);
+}
+
+// ─── Dark Mode ───────────────────────────────────
+function toggleDarkMode() {
+  state.darkMode = !state.darkMode;
+  document.body.classList.toggle('light', !state.darkMode);
+  const track = document.getElementById('dark-toggle-track');
+  track.classList.toggle('on', state.darkMode);
+  document.getElementById('dark-toggle-label').textContent = state.darkMode ? 'Dark Mode' : 'Light Mode';
+}
+
+// ─── Confetti ────────────────────────────────────
+function spawnConfetti() {
+  const colors = ['#4f8ef7','#8b5cf6','#10b981','#fbbf24','#ec4899','#22d3ee'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'sparkle';
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      el.style.left = (cx + (Math.random()-0.5)*80) + 'px';
+      el.style.top  = (cy + (Math.random()-0.5)*80) + 'px';
+      el.style.background = colors[Math.floor(Math.random()*colors.length)];
+      el.style.width  = (Math.random()*12+4) + 'px';
+      el.style.height = el.style.width;
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      el.style.setProperty('--tx', (Math.random()-0.5)*400 + 'px');
+      el.style.setProperty('--ty', -(Math.random()*300+100) + 'px');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1600);
+    }, i * 25);
+  }
+}
+
+// ─── Init ────────────────────────────────────────
+document.getElementById('dark-toggle-track').classList.add('on');
+updateHSDisplay();
+</script>
+
+</body>
+</html>
